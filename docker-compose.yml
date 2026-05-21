@@ -1,0 +1,123 @@
+services:
+  postgres:
+    image: postgres:18.4
+    container_name: memo-agent-postgresql
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      TZ: Asia/Shanghai
+    volumes:
+      - ./docker/postgres/data:/var/lib/postgresql
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  redis:
+    image: redis:8.6.3
+    container_name: memo-agent-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass 123456 --appendonly yes
+    volumes:
+      - ./docker/redis/data:/data
+      - ./docker/redis/conf:/usr/local/etc/redis
+
+  nacos:
+    image: nacos/nacos-server:v3.2.1
+    environment:
+      - PREFER_HOST_MODE=hostname
+      - MODE=standalone
+      - SPRING_CONFIG_ADDITIONAL_LOCATION=file:/home/nacos/ext-conf/
+      - NACOS_AUTH_IDENTITY_KEY=2222
+      - NACOS_AUTH_IDENTITY_VALUE=2xxx
+      - NACOS_AUTH_TOKEN=VGhpc0lzTXlDdXN0b21TZWNyZXRLZXkwMTIzNDU2Nzg=
+    volumes:
+      - ./docker/nacos/conf:/home/nacos/ext-conf:ro
+      - ./docker/nacos/logs/:/home/nacos/logs
+    ports:
+      - "18080:8080"
+      - "8848:8848"
+      - "9848:9848"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: always
+
+#  rabbitmq:
+#    image: rabbitmq:4-management
+#    container_name: memo-agent-rabbitmq
+#    restart: always
+#    ports:
+#      - "5672:5672"
+#      - "15672:15672"
+#      - "15692:15692"
+#    environment:
+#      RABBITMQ_DEFAULT_USER: memo
+#      RABBITMQ_DEFAULT_PASS: memo
+#      RABBITMQ_DEFAULT_VHOST: memo
+#    command: >
+#      sh -c "rabbitmq-plugins enable --offline rabbitmq_prometheus && rabbitmq-server"
+#    volumes:
+#      - ./docker/rabbitmq/data:/var/lib/rabbitmq
+#    healthcheck:
+#      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#
+#  prometheus:
+#    image: prom/prometheus:latest
+#    container_name: memo-agent-prometheus
+#    restart: always
+#    ports:
+#      - "9090:9090"
+#    command:
+#      - "--config.file=/etc/prometheus/prometheus.yml"
+#      - "--storage.tsdb.path=/prometheus"
+#      - "--web.enable-lifecycle"
+#    volumes:
+#      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+#      - ./docker/prometheus/data:/prometheus
+#    extra_hosts:
+#      - "host.docker.internal:host-gateway"
+#    depends_on:
+#      rabbitmq:
+#        condition: service_healthy
+#
+#  grafana:
+#    image: grafana/grafana:latest
+#    container_name: memo-agent-grafana
+#    restart: always
+#    ports:
+#      - "3000:3000"
+#    environment:
+#      GF_SECURITY_ADMIN_USER: admin
+#      GF_SECURITY_ADMIN_PASSWORD: admin
+#      GF_USERS_ALLOW_SIGN_UP: "false"
+#    volumes:
+#      - ./docker/grafana/data:/var/lib/grafana
+#      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+#    depends_on:
+#      - prometheus
+#      - jaeger
+#
+#  jaeger:
+#    image: jaegertracing/all-in-one:1.75.0
+#    container_name: memo-agent-jaeger
+#    restart: always
+#    ports:
+#      - "16686:16686"
+#      - "4317:4317"
+#      - "4318:4318"
+#      - "14250:14250"
+#      - "14268:14268"
+#      - "14269:14269"
+#    environment:
+#      COLLECTOR_OTLP_ENABLED: "true"

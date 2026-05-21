@@ -1,0 +1,39 @@
+# Spring Boot 和 Spring Cloud 相关配置。
+spring:
+  # 当前应用的基础信息。
+  application:
+    # 注册到 Nacos、日志和监控中使用的服务名。
+    name: memo-gateway
+  # 外部配置导入配置。
+  config:
+    # 从 Nacos 导入 memo-gateway 配置。
+    import:
+      - nacos:memo-gateway?group=${ENV}
+  # Spring Cloud 组件配置。
+  cloud:
+    # Nacos 注册中心和配置中心相关配置。
+    nacos:
+      # Nacos 配置中心客户端配置。
+      config:
+        # Nacos 服务地址。
+        server-addr: ${NACOS_SERVER_ADDR}
+        # Nacos 命名空间 ID。
+        namespace: ${NACOS_NAMESPACE}
+        # Nacos 配置内容格式。
+        file-extension: yaml
+        # Nacos 登录用户名。
+        username: ${NACOS_USERNAME}
+        # Nacos 登录密码。
+        password: ${NACOS_PASSWORD}
+      # Nacos 配置中心服务注册配置。
+      discovery:
+        # Nacos 服务地址。
+        server-addr: ${NACOS_SERVER_ADDR}
+        # Nacos 命名空间 ID。
+        namespace: ${NACOS_NAMESPACE}
+        # Nacos 分组。
+        group: ${ENV:dev}
+        # Nacos 登录用户名。
+        username: ${NACOS_USERNAME}
+        # Nacos 登录密码。
+        password: ${NACOS_PASSWORD}
