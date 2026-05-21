@@ -1,0 +1,82 @@
+# Jaeger v2 配置文件
+#
+# v2 不再像 v1 那样主要靠环境变量启动 all-in-one，而是使用
+# OpenTelemetry Collector 风格的显式 YAML 配置。
+service:
+  # jaeger_storage: 配置 trace 存储后端
+  # jaeger_query: 启动 Jaeger Query API 和 Web UI
+  # healthcheckv2: 暴露健康检查端点
+  extensions: [jaeger_storage, jaeger_query, healthcheckv2]
+
+  # trace 接收与写入流水线：
+  # Spring Boot 通过 OTLP 上报 trace -> Jaeger 接收 -> 批量处理 -> 写入 Badger
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [jaeger_storage_exporter]
+
+  telemetry:
+    resource:
+      attributes:
+        - name: service.name
+          value: jaeger
+    metrics:
+      level: detailed
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                # Jaeger 自身指标端口，可被 Prometheus 抓取
+                host: 0.0.0.0
+                port: 8888
+    logs:
+      level: info
+
+extensions:
+  healthcheckv2:
+    use_v2: true
+    http:
+      endpoint: 0.0.0.0:13133
+
+  jaeger_query:
+    # Jaeger UI 读取的 trace 存储后端
+    storage:
+      traces: badger_store
+    # Jaeger Web UI 地址，宿主机访问 http://127.0.0.1:16686
+    http:
+      endpoint: 0.0.0.0:16686
+    grpc:
+      endpoint: 0.0.0.0:16685
+
+  jaeger_storage:
+    backends:
+      badger_store:
+        badger:
+          directories:
+            # Badger 数据目录，docker-compose 会映射到 ./docker/jaeger/data
+            keys: /badger/key
+            values: /badger/data
+          # false 表示持久化到文件系统；true 表示临时存储，容器重启会丢
+          ephemeral: false
+          ttl:
+            # trace 保留时间。本地开发先保留 7 天，避免数据目录无限膨胀
+            spans: 168h
+          metrics_update_interval: 10s
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        # OTLP gRPC，应用在 Docker 网络内可用 jaeger:4317
+        endpoint: 0.0.0.0:4317
+      http:
+        # OTLP HTTP，Spring Boot 直连使用 http://127.0.0.1:4318/v1/traces
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: badger_store

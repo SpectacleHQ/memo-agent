@@ -162,8 +162,8 @@ CREATE TABLE tenant_info (
     tenant_name VARCHAR(128) DEFAULT '',
     tenant_desc VARCHAR(256) DEFAULT NULL,
     create_source VARCHAR(32) DEFAULT NULL,
-    gmt_create BIGINT NOT NULL,
-    gmt_modified BIGINT NOT NULL
+    gmt_create TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    gmt_modified TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE UNIQUE INDEX uk_tenant_info_kptenantid

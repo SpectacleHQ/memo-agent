@@ -1,25 +1,42 @@
+# 全局配置
 global:
+  # 每隔15秒抓取一次目标的指标数据
   scrape_interval: 15s
+  # 每隔15秒执行一次告警规则评估
   evaluation_interval: 15s
 
+# 抓取配置列表
 scrape_configs:
+  # Prometheus 自身监控
   - job_name: prometheus
     static_configs:
       - targets:
+          # Prometheus 服务自身的指标端点
           - prometheus:9090
 
-  - job_name: memo-agent
+  # Memo Agent 微服务监控
+  #
+  # Prometheus 不原生支持 Nacos 服务发现。这里使用 file_sd_configs：
+  # 新增或删除微服务实例时，只需要维护 /etc/prometheus/targets 下的目标文件，
+  # Prometheus 会按 refresh_interval 自动重新加载目标列表。
+  - job_name: memo-agent-services
+    # Spring Boot Actuator 的 Prometheus 指标路径
     metrics_path: /actuator/prometheus
-    static_configs:
-      - targets:
-          - host.docker.internal:8080
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/spring-boot-services.yml
+        refresh_interval: 10s
 
-  - job_name: rabbitmq
-    static_configs:
-      - targets:
-          - rabbitmq:15692
-
-  - job_name: jaeger
-    static_configs:
-      - targets:
-          - jaeger:14269
+#  # RabbitMQ 消息队列监控
+#  - job_name: rabbitmq
+#    static_configs:
+#      - targets:
+#          # RabbitMQ 的 Prometheus 插件指标端点
+#          - rabbitmq:15692
+#
+#  # Jaeger 链路追踪监控
+#  - job_name: jaeger
+#    static_configs:
+#      - targets:
+#          # Jaeger Collector 的健康检查/指标端点
+#          - jaeger:14269

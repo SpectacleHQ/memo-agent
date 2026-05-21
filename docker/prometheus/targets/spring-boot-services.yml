@@ -1,0 +1,16 @@
+# Spring Boot 微服务实例列表
+#
+# Prometheus 运行在 Docker 容器中，本地开发服务运行在宿主机时，
+# 使用 host.docker.internal:<server.port> 访问各个服务。
+# 新增微服务或多实例时，在这里继续追加 target 即可。
+- targets:
+    - host.docker.internal:18081
+  labels:
+    application: memo-gateway
+    env: dev
+
+- targets:
+    - host.docker.internal:8081
+  labels:
+    application: memo-user-service
+    env: dev

@@ -25,6 +25,7 @@ spring:
         username: ${NACOS_USERNAME}
         # Nacos 登录密码。
         password: ${NACOS_PASSWORD}
+
       # Nacos 配置中心服务注册配置。
       discovery:
         # Nacos 服务地址。
